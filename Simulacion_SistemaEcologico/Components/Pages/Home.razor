@@ -1,0 +1,241 @@
+﻿@page "/"
+@inject EcosistemaService ServicioEcosistema
+@implements IDisposable
+@rendermode InteractiveServer
+
+<PageTitle>Simulador de Ecosistema</PageTitle>
+
+<div class="container-fluid bg-light min-vh-100 py-3">
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1 class="h3 mb-1 text-primary">
+                        <i class="fas fa-paw me-2"></i>Simulador de Ecosistema - Parque Nacional
+                    </h1>
+                    <p class="text-primary fw-bold mb-0">Día: @_estado.Dia</p>
+                </div>
+                <div class="col-auto">
+                    <div class="btn-group">
+                        <button class="btn @(_estado.EnEjecucion ? "btn-warning" : "btn-success")"
+                                @onclick="ToggleSimulacion">
+                            <i class="fas @(_estado.EnEjecucion ? "fa-pause" : "fa-play") me-2"></i>
+                            @(_estado.EnEjecucion ? "Pausar" : "Iniciar")
+                        </button>
+                        <button class="btn btn-secondary" @onclick="SimularPaso">
+                            <i class="fas fa-step-forward me-2"></i>Siguiente Día
+                        </button>
+                        <button class="btn btn-danger" @onclick="ReiniciarSimulacion">
+                            <i class="fas fa-redo me-2"></i>Reiniciar
+                        </button>
+                        <button class="btn @(_mostrarConfig ? "btn-info" : "btn-primary")"
+                                @onclick="ToggleConfig">
+                            <i class="fas fa-cog me-2"></i>
+                            @(_mostrarConfig ? "Ocultar" : "Configurar")
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (_estado.Alertas.Any())
+    {
+        <div class="alert alert-danger mb-4">
+            <h6 class="alert-heading">⚠️ ALERTAS DEL SISTEMA:</h6>
+            @foreach (var alerta in _estado.Alertas)
+            {
+                <div class="mb-1">@alerta</div>
+            }
+        </div>
+    }
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title">🦊 Zorros</h5>
+                    <h2 class="display-4 fw-bold">@_estado.Zorros.ToString("F1")</h2>
+                    <small>Inicial: @_parametros.ZorrosIniciales</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-secondary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">🐰 Conejos</h5>
+                    <h2 class="display-4 fw-bold">@_estado.Conejos.ToString("F1")</h2>
+                    <small>Inicial: @_parametros.ConejosIniciales</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-orange text-white">
+                <div class="card-body">
+                    <h5 class="card-title">🥕 Zanahorias</h5>
+                    <h2 class="display-4 fw-bold">@_estado.Zanahorias.ToString("F0")</h2>
+                    <small>Inicial: @_parametros.ZanahoriasIniciales</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (_mostrarConfig)
+    {
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Configuración del Ecosistema</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Zorros iniciales:</label>
+                        <input type="number" class="form-control" @bind="_parametros.ZorrosIniciales" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Conejos iniciales:</label>
+                        <input type="number" class="form-control" @bind="_parametros.ConejosIniciales" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Zanahorias iniciales:</label>
+                        <input type="number" class="form-control" @bind="_parametros.ZanahoriasIniciales" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Conejos/día por zorro:</label>
+                        <input type="number" step="0.1" class="form-control" @bind="_parametros.ConejosPorZorroPorDia" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Zanahorias/día por conejo:</label>
+                        <input type="number" step="0.1" class="form-control" @bind="_parametros.ZanahoriasPorConejoPorDia" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Crecimiento zanahorias (%):</label>
+                        <input type="number" step="0.1" class="form-control" @bind="_parametros.TasaCrecimientoZanahorias" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Análisis y Recomendaciones</h5>
+        </div>
+        <div class="card-body">
+            @foreach (var analisis in _estado.Analisis)
+            {
+                <p class="mb-2">@analisis</p>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Información del Ecosistema</h5>
+        </div>
+        <div class="card-body">
+            <p>Este simulador representa un ecosistema simplificado con tres componentes principales:</p>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card bg-warning text-white mb-3">
+                        <div class="card-body">
+                            <h6>🦊 ZORROS (Depredadores)</h6>
+                            <small>• Se alimentan de conejos<br>• Tienen tasa de mortalidad natural<br>• Población crece con comida</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-secondary text-white mb-3">
+                        <div class="card-body">
+                            <h6>🐰 CONEJOS (Herbívoros)</h6>
+                            <small>• Se alimentan de zanahorias<br>• Son presa de los zorros<br>• Tienen reproducción y mortalidad</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-orange text-white mb-3">
+                        <div class="card-body">
+                            <h6>🥕 ZANAHORIAS (Recursos)</h6>
+                            <small>• Crecen a tasa constante<br>• Son consumidas por conejos<br>• Tienen límite máximo</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ParametrosEcosistema _parametros = new();
+    private EstadoEcosistema _estado = new(new ParametrosEcosistema());
+    private bool _mostrarConfig = false;
+    private CancellationTokenSource? _cts;
+    private IJSObjectReference? _chartModule;
+    private IJSObjectReference? _lineChart;
+    private IJSObjectReference? _barChart;
+    private IJSObjectReference? _pieChart;
+    [Inject]
+    private IJSRuntime JSRuntime { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _parametros = ServicioEcosistema.ObtenerParametros();
+        _estado = ServicioEcosistema.ObtenerEstado();
+    }
+
+
+    private async Task ToggleSimulacion()
+    {
+        if (!_estado.EnEjecucion)
+        {
+            _estado.EnEjecucion = true;
+            _cts = new CancellationTokenSource();
+
+            while (_estado.EnEjecucion && !_cts.Token.IsCancellationRequested)
+            {
+                ServicioEcosistema.SimularDia();
+                _estado = ServicioEcosistema.ObtenerEstado();
+                StateHasChanged();
+                await Task.Delay(_estado.VelocidadAnimacion);
+            }
+        }
+        else
+        {
+            _estado.EnEjecucion = false;
+            _cts?.Cancel();
+        }
+    }
+
+    private void SimularPaso()
+    {
+        ServicioEcosistema.SimularDia();
+        _estado = ServicioEcosistema.ObtenerEstado();
+    }
+
+    private void ReiniciarSimulacion()
+    {
+        _estado.EnEjecucion = false;
+        _cts?.Cancel();
+        ServicioEcosistema.ActualizarParametros(_parametros);
+        ServicioEcosistema.ReiniciarSimulacion();
+        _estado = ServicioEcosistema.ObtenerEstado();
+    }
+
+    private void ToggleConfig()
+    {
+        _mostrarConfig = !_mostrarConfig;
+    }
+
+    private void CambiarGrafico(string tipo)
+    {
+        ServicioEcosistema.CambiarTipoGrafico(tipo);
+        _estado = ServicioEcosistema.ObtenerEstado();
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}
